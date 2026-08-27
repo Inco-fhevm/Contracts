@@ -26,8 +26,8 @@ contract EncryptedERC20 is EIP712WithModifier {
         contractOwner = msg.sender;
     }
 
-    // Sets the balance of the owner to the given encrypted balance.
-    function mint(bytes calldata encryptedAmount) public {
+    // Only the contract owner may create new encrypted tokens.
+    function mint(bytes calldata encryptedAmount) public onlyContractOwner {
         euint32 amount = TFHE.asEuint32(encryptedAmount);
         balances[msg.sender] = TFHE.add(balances[msg.sender], amount);
         totalSupply = TFHE.add(totalSupply, amount);

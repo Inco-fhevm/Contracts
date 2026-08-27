@@ -15,12 +15,21 @@ contract HiddenCard is EIP712WithModifier {
 
     mapping (address => euint8) public encryptedCards;
     address public caller_contract;
+    address private immutable deployer;
+    bool private initialized;
 
     constructor() EIP712WithModifier("Authorization token", "1") {
+        deployer = msg.sender;
     }
 
+    // The deployer must set the trusted cross-chain caller exactly once.
     function initialize(address _caller_contract) public {
+        require(msg.sender == deployer, "only deployer");
+        require(!initialized, "already initialized");
+        require(_caller_contract != address(0), "invalid caller contract");
+
         caller_contract = _caller_contract;
+        initialized = true;
     }
 
     // A random encrypted uint8 is generated
