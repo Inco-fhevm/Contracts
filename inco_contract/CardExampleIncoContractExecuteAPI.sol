@@ -26,14 +26,23 @@ contract HiddenCard is EIP712WithModifier {
     uint32 DestinationDomain;
     address public iexRouter;
     address public caller_contract;
+    address private immutable deployer;
+    bool private initialized;
 
     constructor() EIP712WithModifier("Authorization token", "1") {
+        deployer = msg.sender;
     }
 
+    // The deployer must set the trusted cross-chain addresses exactly once.
     function initialize(uint32 _DestinationDomain, address _caller_contract, address _iexRouter) public {
+        require(msg.sender == deployer, "only deployer");
+        require(!initialized, "already initialized");
+        require(_caller_contract != address(0) && _iexRouter != address(0), "invalid address");
+
         DestinationDomain = _DestinationDomain;
         iexRouter = _iexRouter;
         caller_contract = _caller_contract;
+        initialized = true;
     }
 
     // A random encrypted uint8 is generated

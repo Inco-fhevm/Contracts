@@ -30,32 +30,38 @@ contract CardDealer is EIP712WithModifier {
     bytes32 private DOMAIN_SEPARATOR;
     mapping (address => euint8) public encryptedCards;
     uint32 DestinationDomain;
-    // Card contract address in destication chain
+    // Card contract address on the destination chain.
     address card;
-    // InterchainExcuteRouter contract address in current chain
+    // Interchain Execute Router contract address on the current chain.
     address iexRouter;
     bytes32 messageId;
-    // Virtul Account of HiddenCard contract in current chain
+    // Virtual account of the HiddenCard contract on the current chain.
     address remote_contract;
+    address private immutable deployer;
+    bool private initialized;
 
     constructor() EIP712WithModifier("Authorization token", "1") {
+        deployer = msg.sender;
     }
 
     function initialize(uint32 _DestinationDomain, address _card, address _iexRouter, address _remote_contract) public {
+        require(msg.sender == deployer, "only deployer");
+        require(!initialized, "already initialized");
+        require(_card != address(0) && _iexRouter != address(0) && _remote_contract != address(0), "invalid address");
+
         DestinationDomain = _DestinationDomain;
         card = _card;
         iexRouter = _iexRouter;
         remote_contract = _remote_contract;
+        initialized = true;
     }
 
-    // A random encrypted uint8 is generated
+    // Generate a random encrypted card for a user through the configured remote account.
     function getCard(address user) public {
+        require(msg.sender == remote_contract, "not right remote contract");
         encryptedCards[user] = TFHE.randEuint8();
     }
 
-    function viewCard(address user) external view returns (uint8) {
-        return TFHE.decrypt(encryptedCards[user]);
-    }
 
     function returnCard(address user) external view returns (uint8) {
         require(remote_contract == msg.sender, "not right remote contract");
@@ -83,9 +89,9 @@ contract CardDealer is EIP712WithModifier {
         return remote_contract;
     }
 
-    // EIP 712 signature is required to prove that the user is requesting to view his/her own card
-    // card is decrypted then re-encrypted using a publicKey provided by the user client to make sure that RPC cannot peek. 
-    // The user can decrypt their card with the respective privateKey (stored on client)
+    // An EIP-712 signature proves that the user is requesting their own card.
+    // The card is decrypted and re-encrypted with a public key supplied by the user so the RPC provider cannot inspect it.
+    // The user can decrypt the result with the corresponding private key stored on the client.
     function viewCard(bytes32 publicKey, bytes calldata signature) public view onlySignedPublicKey(publicKey, signature) returns (bytes memory) {
         return TFHE.reencrypt(encryptedCards[msg.sender], publicKey, 0);
     }
