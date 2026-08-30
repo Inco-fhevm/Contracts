@@ -23,11 +23,23 @@ contract SmartWallet {
     address totp;
     address iqsRouter;
     bytes32 messageId;
+    address private immutable deployer;
+    bool private initialized;
 
+    constructor() {
+        deployer = msg.sender;
+    }
+
+    // The deployer must set the trusted TOTP and router exactly once.
     function initialize(uint32 _ethereumDomain, address _totp, address _iqsRouter) public {
+        require(msg.sender == deployer, "only deployer");
+        require(!initialized, "already initialized");
+        require(_totp != address(0) && _iqsRouter != address(0), "invalid address");
+
         ethereumDomain = _ethereumDomain;
         totp = _totp;
         iqsRouter = _iqsRouter;
+        initialized = true;
     }
 
     function execute() public view returns (bool) {

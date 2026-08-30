@@ -44,17 +44,15 @@ contract PrivateVoting {
         return (inFavorCount, againstCount);
     }
 
-    function calltimestamp(uint256 proposalId, bytes calldata encryptedVoteCount, bytes calldata encyptedChoice, bytes calldata signature) public {
+    function calltimestamp(uint256 proposalId, bytes calldata encryptedVoteCount, bytes calldata encryptedChoice, bytes calldata signature) public {
         Voting _voting = Voting(voting);
 
-        // uint32 _label = 32;
         bytes memory _callback = abi.encodePacked(this.receiveVotingState.selector, msg.sender);
-        // bytes memory _callback = abi.encodePacked(msg.sender);
 
         messageId = IInterchainQueryRouter(iqsRouter).query(
             ethereumDomain,
             address(_voting),
-            abi.encodeCall(_voting.castVoteRemote, (_encryptedTOTP, block.timestamp)),
+            abi.encodeCall(_voting.castVoteRemote, (proposalId, encryptedVoteCount, encryptedChoice, signature)),
             _callback
         );
     }

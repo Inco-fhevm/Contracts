@@ -2,7 +2,7 @@
 
 /* 
 This contract is an example contract to demonstrate 
-the cross-chain function call using AcconutAPI 
+the cross-chain function call using AccountAPI
 on the base chain.
 */
 
@@ -31,19 +31,31 @@ interface HiddenCard {
 contract Card {
     
     uint32 DestinationDomain;
-    // HiddenCard contract in Inco Network
+    // HiddenCard contract on the Inco network.
     address hiddencard;
-    // InterchainExcuteRouter contract address in current chain
+    // Interchain Execute Router contract address on the current chain.
     address iacRouter;
     bytes32 messageId;
     uint8 card;
-    // Virtul Account of HiddenCard contract in current chain
+    // Virtual account of the HiddenCard contract on the current chain.
     address inco_contract;
+    address private immutable deployer;
+    bool private initialized;
 
+    constructor() {
+        deployer = msg.sender;
+    }
+
+    // The deployer must set the trusted cross-chain addresses exactly once.
     function initialize(uint32 _DestinationDomain, address _hiddencard, address _iacRouter) public {
+        require(msg.sender == deployer, "only deployer");
+        require(!initialized, "already initialized");
+        require(_hiddencard != address(0) && _iacRouter != address(0), "invalid address");
+
         DestinationDomain = _DestinationDomain;
         hiddencard = _hiddencard;
         iacRouter = _iacRouter;
+        initialized = true;
     }
 
     function CardGet(address user) public {
